@@ -1,0 +1,494 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'abhishekkumar407865@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 200));
+    }
+
+    // 3. Entity Validation Blueprints (Synced verbatim with firebase-blueprint.json)
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidString(data.email, 5, 160)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'branch', 'semester', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'branch', 'semester', 'role', 'status', 'savedCgpa', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidString(data.displayName, 1, 100)
+        && isValidString(data.email, 5, 160)
+        && (!('photoURL' in data) || isValidString(data.photoURL, 0, 500))
+        && isValidString(data.branch, 1, 60)
+        && isValidString(data.semester, 1, 30)
+        && data.role in ['student', 'admin']
+        && data.status in ['Active', 'Inactive', 'Blocked']
+        && (!('savedCgpa' in data) || (data.savedCgpa is number && data.savedCgpa >= 0 && data.savedCgpa <= 10))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyMaterial(data) {
+      return data.keys().hasAll(['title', 'subtitle', 'branch', 'semester', 'subject', 'materialType', 'fileSize', 'content', 'views', 'downloads', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'subtitle', 'branch', 'semester', 'subject', 'materialType', 'fileSize', 'content', 'views', 'downloads', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidString(data.title, 2, 180)
+        && isValidString(data.subtitle, 1, 160)
+        && isValidString(data.branch, 2, 60)
+        && isValidString(data.semester, 1, 30)
+        && isValidString(data.subject, 2, 100)
+        && data.materialType in ['PDF', 'Notes', 'PYQ', 'Summary', 'Syllabus']
+        && isValidString(data.fileSize, 1, 24)
+        && isValidString(data.content, 10, 15000)
+        && data.views is number && data.views >= 0
+        && data.downloads is number && data.downloads >= 0
+        && data.status in ['Active', 'Inactive']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll(['title', 'type', 'branch', 'semester', 'subject', 'chapter', 'difficulty', 'options', 'correctOptionIndex', 'solution', 'marks', 'year', 'uses', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'type', 'branch', 'semester', 'subject', 'chapter', 'difficulty', 'options', 'correctOptionIndex', 'solution', 'marks', 'year', 'uses', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidString(data.title, 5, 500)
+        && data.type in ['MCQ', 'Important', 'PYQ', 'Theory']
+        && isValidString(data.branch, 2, 60)
+        && isValidString(data.semester, 1, 30)
+        && isValidString(data.subject, 2, 100)
+        && isValidString(data.chapter, 1, 100)
+        && data.difficulty in ['Easy', 'Medium', 'Hard']
+        && isValidStringList(data.options, 4)
+        && data.correctOptionIndex is number && data.correctOptionIndex >= -1 && data.correctOptionIndex <= 3
+        && isValidString(data.solution, 5, 4000)
+        && data.marks is number && data.marks >= 0 && data.marks <= 100
+        && isValidString(data.year, 0, 20)
+        && data.uses is number && data.uses >= 0
+        && data.status in ['Active', 'Inactive']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['title', 'category', 'branch', 'semester', 'projectType', 'description', 'abstract', 'techStack', 'sourceCode', 'codeLanguage', 'reportSummary', 'downloads', 'views', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'branch', 'semester', 'projectType', 'description', 'abstract', 'techStack', 'sourceCode', 'codeLanguage', 'reportSummary', 'downloads', 'views', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidString(data.title, 2, 150)
+        && isValidString(data.category, 2, 60)
+        && isValidString(data.branch, 2, 60)
+        && isValidString(data.semester, 1, 30)
+        && isValidString(data.projectType, 2, 40)
+        && isValidString(data.description, 5, 400)
+        && isValidString(data.abstract, 10, 4000)
+        && isValidStringList(data.techStack, 10)
+        && isValidString(data.sourceCode, 5, 12000)
+        && isValidString(data.codeLanguage, 1, 30)
+        && isValidString(data.reportSummary, 5, 4000)
+        && data.downloads is number && data.downloads >= 0
+        && data.views is number && data.views >= 0
+        && data.status in ['Active', 'Inactive']
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudyPlan(data) {
+      return data.keys().hasAll(['userId', 'subject', 'taskTitle', 'durationHours', 'semester', 'dueDate', 'completed', 'goalTag', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'subject', 'taskTitle', 'durationHours', 'semester', 'dueDate', 'completed', 'goalTag', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidString(data.subject, 1, 80)
+        && isValidString(data.taskTitle, 2, 200)
+        && data.durationHours is number && data.durationHours > 0 && data.durationHours <= 24
+        && isValidString(data.semester, 1, 30)
+        && isValidString(data.dueDate, 4, 30)
+        && data.completed is bool
+        && isValidString(data.goalTag, 1, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExamPlan(data) {
+      return data.keys().hasAll(['userId', 'examType', 'semester', 'subjects', 'examDate', 'dailyHours', 'durationDays', 'completedSteps', 'practiceTestsDone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'examType', 'semester', 'subjects', 'examDate', 'dailyHours', 'durationDays', 'completedSteps', 'practiceTestsDone', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidString(data.examType, 2, 60)
+        && isValidString(data.semester, 1, 30)
+        && isValidStringList(data.subjects, 10)
+        && isValidString(data.examDate, 4, 30)
+        && data.dailyHours is number && data.dailyHours >= 1 && data.dailyHours <= 24
+        && data.durationDays is number && data.durationDays >= 1 && data.durationDays <= 365
+        && isValidStringList(data.completedSteps, 4)
+        && data.practiceTestsDone is number && data.practiceTestsDone >= 0 && data.practiceTestsDone <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'content', 'category', 'priority', 'status', 'pinned', 'publishedDate', 'views', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'content', 'category', 'priority', 'status', 'pinned', 'publishedDate', 'views', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidString(data.title, 2, 180)
+        && isValidString(data.content, 5, 2000)
+        && data.category in ['General', 'Exam & Result', 'Academic', 'Events', 'Important', 'Others']
+        && data.priority in ['High', 'Medium', 'Low']
+        && data.status in ['Published', 'Scheduled', 'Draft']
+        && data.pinned is bool
+        && isValidString(data.publishedDate, 4, 30)
+        && data.views is number && data.views >= 0
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSitePage(data) {
+      return data.keys().hasAll(['title', 'pageType', 'slug', 'content', 'status', 'views', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'pageType', 'slug', 'content', 'status', 'views', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidString(data.title, 2, 140)
+        && data.pageType in ['Static Page', 'Legal Page', 'Guide Page', 'Other Page']
+        && isValidString(data.slug, 1, 100)
+        && isValidString(data.content, 5, 10000)
+        && data.status in ['Published', 'Draft']
+        && data.views is number && data.views >= 0
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['userId', 'userName', 'category', 'message', 'rating', 'status', 'adminReply', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'category', 'message', 'rating', 'status', 'adminReply', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidString(data.userName, 1, 100)
+        && data.category in ['General', 'Feature Request', 'Report Issue', 'Suggestion', 'Query / Help', 'Appreciation']
+        && isValidString(data.message, 5, 1500)
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.status in ['Pending', 'In Review', 'Resolved']
+        && isValidString(data.adminReply, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidToolConfig(data) {
+      return data.keys().hasAll(['toolKey', 'name', 'category', 'description', 'status', 'totalUses', 'updatedAt'])
+        && data.keys().hasOnly(['toolKey', 'name', 'category', 'description', 'status', 'totalUses', 'updatedAt'])
+        && isValidId(data.toolKey)
+        && isValidString(data.name, 2, 80)
+        && isValidString(data.category, 2, 50)
+        && isValidString(data.description, 5, 240)
+        && data.status in ['Active', 'Inactive']
+        && data.totalUses is number && data.totalUses >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['websiteName', 'tagline', 'description', 'allowRegistration', 'emailNotifications', 'commentApproval', 'maintenanceMode', 'primaryColor', 'updatedAt'])
+        && data.keys().hasOnly(['websiteName', 'tagline', 'description', 'allowRegistration', 'emailNotifications', 'commentApproval', 'maintenanceMode', 'primaryColor', 'updatedAt'])
+        && isValidString(data.websiteName, 2, 80)
+        && isValidString(data.tagline, 2, 160)
+        && isValidString(data.description, 5, 500)
+        && data.allowRegistration is bool
+        && data.emailNotifications is bool
+        && data.commentApproval is bool
+        && data.maintenanceMode is bool
+        && isValidString(data.primaryColor, 4, 20)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actorId', 'actorName', 'action', 'target', 'category', 'createdAt'])
+        && data.keys().hasOnly(['actorId', 'actorName', 'action', 'target', 'category', 'createdAt'])
+        && isValidId(data.actorId)
+        && isValidString(data.actorName, 1, 100)
+        && isValidString(data.action, 2, 180)
+        && isValidString(data.target, 1, 180)
+        && data.category in ['User', 'Material', 'Question', 'Project', 'Announcement', 'Tool', 'Settings', 'Content']
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Security Rules
+
+    // Trusted Admin Registry
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // User Profiles (PII Protected)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (userId == request.auth.uid && incoming().role == 'student' && incoming().status == 'Active')
+          || isAdmin()
+        );
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'branch', 'semester', 'role', 'status', 'savedCgpa', 'updatedAt']))
+          || (userId == request.auth.uid && incoming().role == existing().role && incoming().status == existing().status && incoming().email == existing().email && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'branch', 'semester', 'savedCgpa', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(userId) && isAdmin();
+    }
+
+    // Study Materials Catalog
+    match /study_materials/{materialId} {
+      allow get: if isValidId(materialId) && (existing().status == 'Active' || isAdmin());
+      allow list: if existing().status == 'Active' || isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(materialId) && isValidStudyMaterial(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(materialId) && isValidStudyMaterial(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'branch', 'semester', 'subject', 'materialType', 'fileSize', 'content', 'views', 'downloads', 'status', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) && incoming().views == existing().views + 1)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'updatedAt']) && incoming().downloads == existing().downloads + 1)
+        );
+      allow delete: if isVerified() && isValidId(materialId) && isAdmin();
+    }
+
+    // Question Bank
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && (existing().status == 'Active' || isAdmin());
+      allow list: if existing().status == 'Active' || isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(questionId) && isValidQuestion(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(questionId) && isValidQuestion(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'branch', 'semester', 'subject', 'chapter', 'difficulty', 'options', 'correctOptionIndex', 'solution', 'marks', 'year', 'uses', 'status', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['uses', 'updatedAt']) && incoming().uses == existing().uses + 1)
+        );
+      allow delete: if isVerified() && isValidId(questionId) && isAdmin();
+    }
+
+    // Engineering Projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().status == 'Active' || isAdmin());
+      allow list: if existing().status == 'Active' || isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(projectId) && isValidProject(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(projectId) && isValidProject(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'branch', 'semester', 'projectType', 'description', 'abstract', 'techStack', 'sourceCode', 'codeLanguage', 'reportSummary', 'downloads', 'views', 'status', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) && incoming().views == existing().views + 1)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'updatedAt']) && incoming().downloads == existing().downloads + 1)
+        );
+      allow delete: if isVerified() && isValidId(projectId) && isAdmin();
+    }
+
+    // Personal Study Planner Tasks (Owner Scoped)
+    match /study_plans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified() && isValidId(planId) && isValidStudyPlan(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(planId) && isValidStudyPlan(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'taskTitle', 'durationHours', 'semester', 'dueDate', 'completed', 'goalTag', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(planId) && existing().userId == request.auth.uid;
+    }
+
+    // Personal Exam Preparation Roadmaps (Owner Scoped)
+    match /exam_plans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerified() && isValidId(planId) && isValidExamPlan(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(planId) && isValidExamPlan(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedSteps', 'practiceTestsDone', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['examType', 'semester', 'subjects', 'examDate', 'dailyHours', 'durationDays', 'completedSteps', 'practiceTestsDone', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(planId) && existing().userId == request.auth.uid;
+    }
+
+    // Announcements
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(announcementId) && isValidAnnouncement(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(announcementId) && isValidAnnouncement(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'priority', 'status', 'pinned', 'publishedDate', 'views', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) && incoming().views == existing().views + 1)
+        );
+      allow delete: if isVerified() && isValidId(announcementId) && isAdmin();
+    }
+
+    // Managed Site Pages
+    match /site_pages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().status == 'Published' || isAdmin());
+      allow list: if existing().status == 'Published' || isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(pageId) && isValidSitePage(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(pageId) && isValidSitePage(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'pageType', 'slug', 'content', 'status', 'views', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'updatedAt']) && incoming().views == existing().views + 1)
+        );
+      allow delete: if isVerified() && isValidId(pageId) && isAdmin();
+    }
+
+    // Student Feedback & Comments
+    match /feedback/{feedbackId} {
+      allow get: if isSignedIn() && isValidId(feedbackId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isVerified() && isValidId(feedbackId) && isValidFeedback(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().adminReply == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(feedbackId) && isValidFeedback(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']))
+          || (existing().userId == request.auth.uid && existing().status != 'Resolved' && incoming().status == existing().status && incoming().adminReply == existing().adminReply && incoming().diff(existing()).affectedKeys().hasOnly(['message', 'rating', 'category', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(feedbackId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Student Tools Config & Usage
+    match /tool_configs/{toolId} {
+      allow get: if isValidId(toolId) && (existing().status == 'Active' || isAdmin());
+      allow list: if existing().status == 'Active' || isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(toolId) && isValidToolConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(toolId) && isValidToolConfig(incoming())
+        && incoming().toolKey == existing().toolKey
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'status', 'totalUses', 'updatedAt']))
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['totalUses', 'updatedAt']) && incoming().totalUses == existing().totalUses + 1)
+        );
+      allow delete: if isVerified() && isValidId(toolId) && isAdmin();
+    }
+
+    // Site Settings (general singleton document)
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'general';
+      allow list: if false;
+      allow create: if isVerified() && isValidId(settingId) && settingId == 'general'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified() && isValidId(settingId) && settingId == 'general'
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['websiteName', 'tagline', 'description', 'allowRegistration', 'emailNotifications', 'commentApproval', 'maintenanceMode', 'primaryColor', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Activity Logs
+    match /activity_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isVerified() && isValidId(logId) && isValidActivityLog(incoming())
+        && incoming().actorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(logId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,296 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator UID registry for RBAC authorization.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered StudentSolve student or administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "branch": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "role": { "type": "string", "enum": ["student", "admin"] },
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Blocked"] },
+        "savedCgpa": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "branch", "semester", "role", "status", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Semester-wise and subject-wise B.Tech study notes, PDFs, PYQs, and summaries.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "materialType": { "type": "string", "enum": ["PDF", "Notes", "PYQ", "Summary", "Syllabus"] },
+        "fileSize": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 15000 },
+        "views": { "type": "number" },
+        "downloads": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subtitle", "branch", "semester", "subject", "materialType", "fileSize", "content", "views", "downloads", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "QuestionItem": {
+      "title": "QuestionItem",
+      "description": "Question Bank entry covering MCQs, Important Questions, PYQs, and Theory.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "type": { "type": "string", "enum": ["MCQ", "Important", "PYQ", "Theory"] },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "chapter": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "options": { "type": "array" },
+        "correctOptionIndex": { "type": "number" },
+        "solution": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "marks": { "type": "number" },
+        "year": { "type": "string", "maxLength": 20 },
+        "uses": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "branch", "semester", "subject", "chapter", "difficulty", "options", "correctOptionIndex", "solution", "marks", "year", "uses", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "EngineeringProject": {
+      "title": "EngineeringProject",
+      "description": "B.Tech engineering project showcase with architecture, source code, and report summary.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "branch": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "projectType": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "abstract": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "techStack": { "type": "array" },
+        "sourceCode": { "type": "string", "minLength": 5, "maxLength": 12000 },
+        "codeLanguage": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "reportSummary": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "downloads": { "type": "number" },
+        "views": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "branch", "semester", "projectType", "description", "abstract", "techStack", "sourceCode", "codeLanguage", "reportSummary", "downloads", "views", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StudyPlanTask": {
+      "title": "StudyPlanTask",
+      "description": "Personal student study planner task item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "taskTitle": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "durationHours": { "type": "number" },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "dueDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "completed": { "type": "boolean" },
+        "goalTag": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "taskTitle", "durationHours", "semester", "dueDate", "completed", "goalTag", "createdAt", "updatedAt"]
+    },
+    "ExamPlan": {
+      "title": "ExamPlan",
+      "description": "Personal student exam preparation roadmap state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "examType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "semester": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "subjects": { "type": "array" },
+        "examDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "dailyHours": { "type": "number" },
+        "durationDays": { "type": "number" },
+        "completedSteps": { "type": "array" },
+        "practiceTestsDone": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "examType", "semester", "subjects", "examDate", "dailyHours", "durationDays", "completedSteps", "practiceTestsDone", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official StudentSolve academic and platform announcements.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["General", "Exam & Result", "Academic", "Events", "Important", "Others"] },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "status": { "type": "string", "enum": ["Published", "Scheduled", "Draft"] },
+        "pinned": { "type": "boolean" },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "views": { "type": "number" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "category", "priority", "status", "pinned", "publishedDate", "views", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SitePage": {
+      "title": "SitePage",
+      "description": "Managed website content and static informational pages.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "pageType": { "type": "string", "enum": ["Static Page", "Legal Page", "Guide Page", "Other Page"] },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 10000 },
+        "status": { "type": "string", "enum": ["Published", "Draft"] },
+        "views": { "type": "number" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "pageType", "slug", "content", "status", "views", "createdBy", "createdAt", "updatedAt"]
+    },
+    "FeedbackItem": {
+      "title": "FeedbackItem",
+      "description": "Student feedback, issue reports, and feature requests.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["General", "Feature Request", "Report Issue", "Suggestion", "Query / Help", "Appreciation"] },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "rating": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "In Review", "Resolved"] },
+        "adminReply": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "category", "message", "rating", "status", "adminReply", "createdAt", "updatedAt"]
+    },
+    "ToolConfig": {
+      "title": "ToolConfig",
+      "description": "Student tool visibility and usage counter configuration.",
+      "type": "object",
+      "properties": {
+        "toolKey": { "type": "string", "minLength": 2, "maxLength": 50, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "totalUses": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["toolKey", "name", "category", "description", "status", "totalUses", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global StudentSolve configuration controlled by admins.",
+      "type": "object",
+      "properties": {
+        "websiteName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "allowRegistration": { "type": "boolean" },
+        "emailNotifications": { "type": "boolean" },
+        "commentApproval": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "primaryColor": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["websiteName", "tagline", "description", "allowRegistration", "emailNotifications", "commentApproval", "maintenanceMode", "primaryColor", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit log of administrative and platform events.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "enum": ["User", "Material", "Question", "Project", "Announcement", "Tool", "Settings", "Content"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorName", "action", "target", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator UID registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student and admin user profiles (PII protected)."
+    },
+    "/study_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Semester-wise and subject-wise B.Tech study materials."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionItem" },
+      "description": "MCQs, Important Questions, PYQs, and Theory questions with solutions."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/EngineeringProject" },
+      "description": "Engineering projects catalog with source code and report outlines."
+    },
+    "/study_plans/{planId}": {
+      "schema": { "$ref": "#/entities/StudyPlanTask" },
+      "description": "Owner-scoped student study planner tasks."
+    },
+    "/exam_plans/{planId}": {
+      "schema": { "$ref": "#/entities/ExamPlan" },
+      "description": "Owner-scoped student exam preparation roadmaps."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements managed by admins."
+    },
+    "/site_pages/{pageId}": {
+      "schema": { "$ref": "#/entities/SitePage" },
+      "description": "Managed website content and static pages."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackItem" },
+      "description": "Student feedback, bug reports, and suggestions."
+    },
+    "/tool_configs/{toolId}": {
+      "schema": { "$ref": "#/entities/ToolConfig" },
+      "description": "Student tools status and usage metrics."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global website configuration."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Platform activity audit trail."
+    }
+  }
+}
